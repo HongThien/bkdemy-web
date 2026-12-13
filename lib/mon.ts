@@ -9,4 +9,15 @@ export function monTheoTenLop(tenLop: string): MonHoc {
   return KY_HIEU_MON[kyHieu] ?? "Toán";
 }
 
-export const MON_ORDER: Record<MonHoc, number> = { "Toán": 0, "Ngữ văn": 1, "Tiếng Anh": 2, "KHTN": 3, "Vật lý": 4, "Hóa học": 5 };
+// Thứ tự môn trên bộ lọc + trong danh sách (Thùy 13/12: Toán · KHTN · Văn · Anh).
+export const MON_ORDER: Record<MonHoc, number> = { "Toán": 0, "KHTN": 1, "Ngữ văn": 2, "Tiếng Anh": 3, "Vật lý": 4, "Hóa học": 5 };
+
+// Tên ngắn cho nút lọc môn.
+export const TEN_NGAN_MON: Record<MonHoc, string> = {
+  "Toán": "Toán",
+  "KHTN": "KHTN",
+  "Ngữ văn": "Văn",
+  "Tiếng Anh": "Anh",
+  "Vật lý": "Lý",
+  "Hóa học": "Hóa",
+};

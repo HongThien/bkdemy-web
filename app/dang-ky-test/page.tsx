@@ -10,7 +10,7 @@ import { TrangDangKyTest } from "@/components/dang-ky-test/TrangDangKyTest";
 // proxy.ts đã cho phép trên domain thật. Dữ liệu/ghi: xem components/DangKyTestForm.tsx.
 // 20/11: thêm thanh 3 tab (Đăng ký test · Lớp học · Cẩm nang BK) để PH tự tìm hiểu thêm
 // ngay trên cùng link — mở thẳng tab bằng #lop-hoc / #cam-nang. Tab Lớp học gộp
-// lớp đang mở (mọi khối, có bộ chọn khối) + hệ thống phân lớp (Thùy 20/11).
+// lớp đang mở (mọi khối, có bộ chọn môn + khối) + hệ thống phân lớp (Thùy 20/11).
 // Không cache tĩnh — lớp đang mở đọc từ ERP, sửa bên đó phải hiện ngay.
 export const dynamic = "force-dynamic";
 const KHOI = ["3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
@@ -40,7 +40,7 @@ export default async function DangKyTestPage() {
             <div className="mx-auto max-w-6xl">
               <h2 className="text-center font-display text-2xl font-semibold text-ink sm:text-3xl">Lớp đang mở</h2>
               <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-soft">
-                Bố mẹ chọn khối của con để xem lịch học, giáo viên và sĩ số từng lớp.
+                Bố mẹ chọn môn và khối của con để xem lịch học, giáo viên và sĩ số từng lớp.
               </p>
               <div className="mt-6">
                 <LopCapHocCarousel lopList={lopList} khoiList={KHOI} />

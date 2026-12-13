@@ -82,7 +82,7 @@ function sapXepLop(list: LopTuyenSinh[]): LopTuyenSinh[] {
   return [...list].sort((a, b) => {
     const khoiDiff = Number(a.khoi) - Number(b.khoi);
     if (khoiDiff !== 0) return khoiDiff;
-    // Trong 1 khối: Toán trước, rồi Văn · Anh · KHTN (Lý/Hóa sau cùng).
+    // Trong 1 khối: theo MON_ORDER (Toán · KHTN · Văn · Anh · Lý · Hóa).
     const monDiff = MON_ORDER[monTheoTenLop(a.ten_lop)] - MON_ORDER[monTheoTenLop(b.ten_lop)];
     if (monDiff !== 0) return monDiff;
     const heDiff = (HE_ORDER[a.he] ?? 99) - (HE_ORDER[b.he] ?? 99);

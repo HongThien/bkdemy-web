@@ -1,9 +1,42 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import type { LopTuyenSinh } from "@/lib/data";
+import { monTheoTenLop, MON_ORDER, TEN_NGAN_MON, type MonHoc } from "@/lib/mon";
 import { LopCard } from "@/components/LopCard";
+
+// Nút lọc (môn / khối) — cùng 1 kiểu pill; `tat` = không có lớp → mờ, không bấm được.
+function NutLoc({
+  dangChon,
+  tat,
+  onClick,
+  children,
+}: {
+  dangChon: boolean;
+  tat?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={tat}
+      aria-pressed={dangChon}
+      onClick={onClick}
+      className={clsx(
+        "rounded-full px-2.5 py-1.5 text-sm font-semibold transition-colors sm:px-4",
+        dangChon
+          ? "bg-ink text-white"
+          : !tat
+            ? "border border-ink/20 text-ink hover:bg-ink/5"
+            : "cursor-not-allowed border border-dashed border-ink/15 text-slate-soft/50"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function LopCapHocCarousel({
   lopList,
@@ -14,17 +47,44 @@ export function LopCapHocCarousel({
 }) {
   const coNhieuKhoi = khoiList.length > 1;
 
+  // Môn đang có lớp (trong phạm vi khối của trang), theo MON_ORDER. Chỉ 1 môn → ẩn hàng lọc môn.
+  const monCoLop = useMemo(() => {
+    const set = new Set(lopList.map((lop) => lop.mon ?? monTheoTenLop(lop.ten_lop)));
+    return [...set].sort((a, b) => MON_ORDER[a] - MON_ORDER[b]);
+  }, [lopList]);
+  const coNhieuMon = monCoLop.length > 1;
+
+  const [monChon, setMonChon] = useState<MonHoc>(monCoLop[0] ?? "Toán");
+  const lopTheoMon = useMemo(
+    () => lopList.filter((lop) => (lop.mon ?? monTheoTenLop(lop.ten_lop)) === monChon),
+    [lopList, monChon]
+  );
+
+  // Khối có lớp CỦA MÔN đang chọn — khối khác bị mờ.
   const khoiCoLop = useMemo(() => {
-    const set = new Set(lopList.map((lop) => lop.khoi));
+    const set = new Set(lopTheoMon.map((lop) => lop.khoi));
     return khoiList.filter((k) => set.has(k));
-  }, [lopList, khoiList]);
+  }, [lopTheoMon, khoiList]);
 
   const [khoiChon, setKhoiChon] = useState(khoiCoLop[0] ?? khoiList[0]);
   const trackRef = useRef<HTMLDivElement>(null);
 
+  // Đổi môn: giữ khối đang xem nếu môn mới có lớp ở khối đó, không thì nhảy về khối đầu tiên có lớp.
+  function chonMon(mon: MonHoc) {
+    setMonChon(mon);
+    if (!coNhieuKhoi) return;
+    const khoiCuaMon = new Set(
+      lopList.filter((lop) => (lop.mon ?? monTheoTenLop(lop.ten_lop)) === mon).map((lop) => lop.khoi)
+    );
+    if (!khoiCuaMon.has(khoiChon)) {
+      const dau = khoiList.find((k) => khoiCuaMon.has(k));
+      if (dau) setKhoiChon(dau);
+    }
+  }
+
   useEffect(() => {
     trackRef.current?.scrollTo({ left: 0 });
-  }, [khoiChon]);
+  }, [khoiChon, monChon]);
 
   function scrollBy(dir: 1 | -1) {
     const el = trackRef.current;
@@ -34,40 +94,38 @@ export function LopCapHocCarousel({
     el.scrollBy({ left: dir * step, behavior: "smooth" });
   }
 
-  // Route riêng 1 khối (/khoi-3, /khoi-7...) — không cần lọc, lopList đã đúng đúng khối đó rồi.
-  const lopTheoKhoi = coNhieuKhoi ? lopList.filter((lop) => lop.khoi === khoiChon) : lopList;
+  // Route riêng 1 khối (/khoi-3, /khoi-7...) — không cần lọc khối, lopList đã đúng khối đó rồi.
+  const lopDangXem = coNhieuKhoi ? lopTheoMon.filter((lop) => lop.khoi === khoiChon) : lopTheoMon;
   const khoiDangXem = coNhieuKhoi ? khoiChon : khoiList[0];
+  const tenMonTrongCau = coNhieuMon ? ` ${monChon}` : "";
 
   return (
     <div>
-      {coNhieuKhoi && (
-        <div className="flex flex-wrap justify-center gap-2">
-          {khoiList.map((k) => {
-            const coLop = khoiCoLop.includes(k);
-            const dangChon = k === khoiChon;
-            return (
-              <button
-                key={k}
-                type="button"
-                disabled={!coLop}
-                onClick={() => setKhoiChon(k)}
-                className={clsx(
-                  "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-                  dangChon
-                    ? "bg-ink text-white"
-                    : coLop
-                      ? "border border-ink/20 text-ink hover:bg-ink/5"
-                      : "cursor-not-allowed border border-dashed border-ink/15 text-slate-soft/50"
-                )}
-              >
-                Khối {k}
-              </button>
-            );
-          })}
+      {coNhieuMon && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <span className="hidden text-xs font-semibold uppercase tracking-wide text-gold sm:mr-1 sm:inline">Môn</span>
+          {monCoLop.map((mon) => (
+            <NutLoc key={mon} dangChon={mon === monChon} onClick={() => chonMon(mon)}>
+              {TEN_NGAN_MON[mon]}
+            </NutLoc>
+          ))}
         </div>
       )}
 
-      {lopTheoKhoi.length === 0 ? (
+      {coNhieuKhoi && (
+        <div className={clsx("flex flex-wrap items-center justify-center gap-1.5 sm:gap-2", coNhieuMon && "mt-3")}>
+          {coNhieuMon && (
+            <span className="hidden text-xs font-semibold uppercase tracking-wide text-gold sm:mr-1 sm:inline">Khối</span>
+          )}
+          {khoiList.map((k) => (
+            <NutLoc key={k} dangChon={k === khoiChon} tat={!khoiCoLop.includes(k)} onClick={() => setKhoiChon(k)}>
+              Khối {k}
+            </NutLoc>
+          ))}
+        </div>
+      )}
+
+      {lopDangXem.length === 0 ? (
         <p className="mx-auto mt-6 max-w-md text-center text-sm text-slate-soft">
           Khối {khoiDangXem} đang mở lớp mới —{" "}
           <a href="#dang-ky" className="font-semibold text-ink hover:text-gold">
@@ -77,15 +135,22 @@ export function LopCapHocCarousel({
         </p>
       ) : (
         <>
-          <p className={clsx("text-center text-sm text-slate-soft", coNhieuKhoi && "mt-4")}>
+          <p className={clsx("text-center text-sm text-slate-soft", (coNhieuKhoi || coNhieuMon) && "mt-4")}>
             {coNhieuKhoi ? (
               <>
-                Đang có <span className="font-semibold text-ink">{lopTheoKhoi.length} lớp khối {khoiChon}</span>.
+                Đang có{" "}
+                <span className="font-semibold text-ink">
+                  {lopDangXem.length} lớp{tenMonTrongCau} khối {khoiChon}
+                </span>
+                .
               </>
             ) : (
               <>
                 Trung tâm hiện tại đang có{" "}
-                <span className="font-semibold text-ink">{lopTheoKhoi.length} lớp {khoiDangXem}</span>.
+                <span className="font-semibold text-ink">
+                  {lopDangXem.length} lớp{tenMonTrongCau} {khoiDangXem}
+                </span>
+                .
               </>
             )}
           </p>
@@ -94,12 +159,12 @@ export function LopCapHocCarousel({
               ref={trackRef}
               className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-4"
             >
-              {lopTheoKhoi.map((lop) => (
+              {lopDangXem.map((lop) => (
                 <LopCard key={lop.id} lop={lop} className="w-[82%] shrink-0 snap-start sm:w-[380px]" />
               ))}
             </div>
 
-            {lopTheoKhoi.length > 1 && (
+            {lopDangXem.length > 1 && (
               <div className="mt-2 flex justify-center gap-3">
                 <button
                   type="button"
