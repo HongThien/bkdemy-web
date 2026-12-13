@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { LopTuyenSinh } from "@/lib/data";
+import { monTheoTenLop } from "@/lib/mon";
 import { Card } from "@/components/ui";
 
 function trangThaiSiSo(lop: LopTuyenSinh) {
@@ -69,6 +70,8 @@ export function LopCard({ lop, className = "" }: { lop: LopTuyenSinh; className?
   const trangThai = trangThaiSiSo(lop);
   const khungGioList = lop.lich ? lop.lich.split(" · ").map(parseKhungGio) : [];
   const phutMoiBuoi = khungGioList.find((k) => k.phut != null)?.phut ?? null;
+  const mon = lop.mon ?? monTheoTenLop(lop.ten_lop);
+  const laToan = mon === "Toán";
 
   return (
     <Card className={className}>
@@ -76,12 +79,17 @@ export function LopCard({ lop, className = "" }: { lop: LopTuyenSinh; className?
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-display text-xl font-semibold text-ink">{lop.ten_lop}</p>
-          <Link
-            href={`#he-${lop.he.toLowerCase()}`}
-            className="text-xs font-semibold uppercase tracking-wide text-gold hover:underline"
-          >
-            Hệ {lop.he}
-          </Link>
+          {/* Hệ S/A/B/C/T + mục phân lớp bên dưới chỉ áp cho Toán — lớp môn khác hiện tên môn. */}
+          {laToan ? (
+            <Link
+              href={`#he-${lop.he.toLowerCase()}`}
+              className="text-xs font-semibold uppercase tracking-wide text-gold hover:underline"
+            >
+              Hệ {lop.he}
+            </Link>
+          ) : (
+            <p className="text-xs font-semibold uppercase tracking-wide text-gold">Môn {mon}</p>
+          )}
         </div>
 
         {(lop.gv_dung_lop || lop.gv_dung_lop_anh) && (

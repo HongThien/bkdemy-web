@@ -3,6 +3,7 @@ import type { BangVangEntry } from "@/components/BangVangItem";
 import bangVangMock from "@/content/_mock/bangvang.json";
 import khaiGiangMock from "@/content/_mock/khaigiang.json";
 import lopTuyenSinhMock from "@/content/_mock/lop-tuyen-sinh.json";
+import { monTheoTenLop, MON_ORDER, type MonHoc } from "@/lib/mon";
 
 export type KhaiGiang = {
   id: string;
@@ -25,6 +26,8 @@ export type LopTuyenSinh = {
   lich: string | null;
   si_so_hien_tai: number;
   si_so_max: number;
+  // Suy từ ký hiệu tên lớp (xem monTheoTenLop) — không có cột riêng trong DB.
+  mon?: MonHoc;
 };
 
 // Đổi mock ↔ live CHỈ ở đây (spec §7). Luôn rơi về mock nếu chưa có credential
@@ -79,6 +82,9 @@ function sapXepLop(list: LopTuyenSinh[]): LopTuyenSinh[] {
   return [...list].sort((a, b) => {
     const khoiDiff = Number(a.khoi) - Number(b.khoi);
     if (khoiDiff !== 0) return khoiDiff;
+    // Trong 1 khối: Toán trước, rồi Văn · Anh · KHTN (Lý/Hóa sau cùng).
+    const monDiff = MON_ORDER[monTheoTenLop(a.ten_lop)] - MON_ORDER[monTheoTenLop(b.ten_lop)];
+    if (monDiff !== 0) return monDiff;
     const heDiff = (HE_ORDER[a.he] ?? 99) - (HE_ORDER[b.he] ?? 99);
     if (heDiff !== 0) return heDiff;
     return a.ten_lop.localeCompare(b.ten_lop, "vi", { numeric: true });
@@ -101,7 +107,9 @@ export async function getLopTuyenSinh(khoiList: string[]): Promise<LopTuyenSinh[
     console.error("getLopTuyenSinh error", error.message);
     return [];
   }
-  return sapXepLop((data ?? []).map((lop) => ({ ...lop, lich: dedupeLich(lop.lich) })));
+  return sapXepLop(
+    (data ?? []).map((lop) => ({ ...lop, lich: dedupeLich(lop.lich), mon: monTheoTenLop(lop.ten_lop) })),
+  );
 }
 
 export async function getLopKhoi7(): Promise<LopTuyenSinh[]> {
